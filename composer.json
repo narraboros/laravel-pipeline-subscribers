@@ -16,13 +16,16 @@
   "prefer-stable": true,
   "autoload": {
     "psr-4": {
-      "narraboros\\LaravelPipelineSubscribers\\": "src/"
-    }
+      "Narraboros\\LaravelPipelineSubscribers\\": "src/"
+    },
+    "files": [
+      "src/Helpers/helper.php"
+    ]
   },
   "extra": {
     "laravel": {
       "providers": [
-        "narraboros\\LaravelPipelineSubscribers\\LaravelPipelineSubscribersProvider"
+        "Narraboros\\LaravelPipelineSubscribers\\LaravelPipelineSubscribersProvider"
       ]
     }
   }

@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+namespace Narraboros\LaravelPipelineSubscribers\Contracts;
+
+use Event;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Pipeline\Pipeline;
 
@@ -14,8 +17,11 @@ use Illuminate\Pipeline\Pipeline;
  * das Event-Objekt über die konfigurierte Illuminate\Pipeline\Pipeline
  * geschickt und von jeder gelisteten Listener-Stage nacheinander verarbeitet.
  */
-abstract class Subscriber
+abstract class PipelineSubscriber
 {
+
+    static array $subscribed;
+
     /**
      * Liefert die statische Event-Listener-Zuordnung des Subscribers.
      *
@@ -38,6 +44,12 @@ abstract class Subscriber
      */
     public function subscribe(Dispatcher $events): void
     {
+        if (isset(static::$subscribed[static::class]))        {
+            return;
+        }
+
+        static::$subscribed[static::class] = true;
+
         foreach (static::listener() as $event => $pipeline) {
             $events->listen(
                 $event,

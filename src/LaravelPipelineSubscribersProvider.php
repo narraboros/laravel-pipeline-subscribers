@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace narraboros\LaravelPipelineSubscribers;
+namespace Narraboros\LaravelPipelineSubscribers;
 
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;

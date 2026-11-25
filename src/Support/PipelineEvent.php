@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace narraboros\LaravelPipelineSubscribers\Support;
+namespace Narraboros\LaravelPipelineSubscribers\Support;
 
 use Event;
 use Illuminate\Broadcasting\InteractsWithSockets;
