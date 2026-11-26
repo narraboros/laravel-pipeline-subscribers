@@ -4,29 +4,30 @@ declare(strict_types=1);
 
 namespace Narraboros\LaravelPipelineSubscribers\Contracts;
 
-use Event;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Pipeline\Pipeline;
+use Narraboros\LaravelPipelineSubscribers\Support\PipelineEvent;
 
 /**
- * Abstrakte Basisklasse für Pipeline-Subscriber.
+ * Abstract base class for pipeline subscribers.
  *
- * Ein Subscriber definiert über listener() eine statische Zuordnung von
- * Event-Klassen zu ihren Listener-Pipelines. subscribe() registriert diese
- * Zuordnung beim Laravel-Event-Dispatcher: Beim Dispatchen eines Events wird
- * das Event-Objekt über die konfigurierte Illuminate\Pipeline\Pipeline
- * geschickt und von jeder gelisteten Listener-Stage nacheinander verarbeitet.
+ * Maps event classes to ordered listener pipelines via listener() and
+ * registers them on Laravel's Event Dispatcher.
  */
 abstract class PipelineSubscriber
 {
-
-    static array $subscribed;
+    /**
+     * Tracks registered subscribers per Dispatcher instance to prevent
+     * duplicate registration within the same process while staying test-safe.
+     *
+     * @var array<string, true>
+     */
+    protected static array $subscribed = [];
 
     /**
-     * Liefert die statische Event-Listener-Zuordnung des Subscribers.
+     * Returns the event-to-pipeline stage mapping for this subscriber.
      *
-     * @return array<string, array<int, class-string>> Map von Event-Klassen
-     *                                                 auf ihre Listener-Ketten.
+     * @return array<class-string<PipelineEvent>, array<int, class-string>>
      */
     public static function listener(): array
     {
@@ -34,26 +35,26 @@ abstract class PipelineSubscriber
     }
 
     /**
-     * Subscriber für die Pipeline Generierung.
-     *
-     * Registriert für jedes Event aus listener() einen Listener, der das
-     * Event durch die konfigurierte Pipeline-Stage-Kette schickt, und ruft
-     * anschließend den überschreibbaren Hook handle() auf.
-     *
-     * @param  Dispatcher  $events  Der Laravel-Event-Dispatcher.
+     * Registers all configured event pipelines on the given dispatcher.
      */
     public function subscribe(Dispatcher $events): void
     {
-        if (isset(static::$subscribed[static::class]))        {
+        $key = spl_object_id($events).':'.static::class;
+
+        if (isset(static::$subscribed[$key])) {
             return;
         }
 
-        static::$subscribed[static::class] = true;
+        static::$subscribed[$key] = true;
 
-        foreach (static::listener() as $event => $pipeline) {
+        foreach (static::listener() as $eventClass => $pipeline) {
+            if ($pipeline === []) {
+                continue;
+            }
+
             $events->listen(
-                $event,
-                function (Event $event) use ($pipeline) {
+                $eventClass,
+                static function (PipelineEvent $event) use ($pipeline): PipelineEvent {
                     return app(Pipeline::class)
                         ->send($event)
                         ->through($pipeline)
@@ -66,9 +67,7 @@ abstract class PipelineSubscriber
     }
 
     /**
-     * Hook für Subklassen, der nach der Subskription aller Listener läuft.
-     *
-     * @param  Dispatcher  $events  Der Laravel-Event-Dispatcher.
+     * Optional hook executed after all listeners have been registered.
      */
     protected function handle(Dispatcher $events): void {}
 }
